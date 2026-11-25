@@ -1,8 +1,7 @@
-import 'dart:math' as math;
-
 import 'package:flutter/rendering.dart';
 
 import '../logic/seat_layout.dart';
+import '../logic/view_transform.dart';
 import '../models/seat.dart';
 
 /// Draws the entire cinema auditorium (screen, zone labels, row letters, and
@@ -13,6 +12,7 @@ import '../models/seat.dart';
 class CinemaPainter extends CustomPainter {
   CinemaPainter({
     required this.layout,
+    required this.viewController,
     this.selectedIds = const {},
   })  : _screenPath = _buildScreenPath(layout.screenRect),
         _screenLabelPainter = _buildTextPainter(
@@ -57,9 +57,11 @@ class CinemaPainter extends CustomPainter {
                 fontWeight: FontWeight.w600,
               ),
             ),
-        };
+        },
+        super(repaint: viewController);
 
   final SeatLayout layout;
+  final ViewController viewController;
   final Set<String> selectedIds;
 
   static const double _labelZoomThreshold = 0.75;
@@ -168,17 +170,18 @@ class CinemaPainter extends CustomPainter {
 
     if (size.isEmpty) return;
 
-    final bounds = layout.worldBounds;
-    final scaleX = size.width / bounds.width;
-    final scaleY = size.height / bounds.height;
-    final scale = math.min(scaleX, scaleY) * 0.94;
+    final transform = viewController.transform;
+    final scale = transform.scale;
+    final offset = transform.offset;
 
-    // Center worldBounds inside the viewport.
-    final offsetX = size.width / 2 - bounds.center.dx * scale;
-    final offsetY = size.height / 2 - bounds.center.dy * scale;
+    // Visible world-space bounds for culling (scalar math, zero Rect allocation).
+    final visLeft = -offset.dx / scale;
+    final visTop = -offset.dy / scale;
+    final visRight = (size.width - offset.dx) / scale;
+    final visBottom = (size.height - offset.dy) / scale;
 
     canvas.save();
-    canvas.translate(offsetX, offsetY);
+    canvas.translate(offset.dx, offset.dy);
     canvas.scale(scale);
 
     // 1. Screen.
@@ -207,9 +210,16 @@ class CinemaPainter extends CustomPainter {
       }
     }
 
-    // 4. Seats.
+    // 4. Seats (culled to visible world bounds).
     final showSeatLabels = scale >= _labelZoomThreshold;
     for (final geom in layout.seats) {
+      final r = geom.rect;
+      if (r.right < visLeft ||
+          r.left > visRight ||
+          r.bottom < visTop ||
+          r.top > visBottom) {
+        continue;
+      }
       _paintSeat(canvas, geom, showSeatLabels);
     }
 
@@ -325,6 +335,7 @@ class CinemaPainter extends CustomPainter {
   @override
   bool shouldRepaint(covariant CinemaPainter oldDelegate) {
     return oldDelegate.layout != layout ||
+        oldDelegate.viewController != viewController ||
         oldDelegate.selectedIds != selectedIds;
   }
 }
