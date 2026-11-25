@@ -1,10 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'package:cinema_ticket_booking/main.dart';
 
 void main() {
-  testWidgets('Placeholder screen renders', (WidgetTester tester) async {
+  testWidgets('CinemaScreen renders with CustomPaint', (WidgetTester tester) async {
     await tester.pumpWidget(
       const ProviderScope(
         child: CinemaBookingApp(),
@@ -12,6 +13,6 @@ void main() {
     );
 
     expect(find.text('Cinema Seat Map'), findsOneWidget);
-    expect(find.text('Cinema Seat Map — Setup complete'), findsOneWidget);
+    expect(find.byType(CustomPaint), findsWidgets);
   });
 }
