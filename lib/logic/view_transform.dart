@@ -263,9 +263,10 @@ class ViewController extends ChangeNotifier {
 
     final targetScale =
         math.max(_transform.scale, _fitScale * 2.2).clamp(_minScale, _maxScale);
+    final isLandscape = _viewportSize.width > _viewportSize.height;
     final targetScreenCenter = Offset(
       _viewportSize.width / 2,
-      _viewportSize.height * 0.42,
+      _viewportSize.height * (isLandscape ? 0.5 : 0.42),
     );
     final rawOffset = targetScreenCenter - seatRect.center * targetScale;
     final clampedOffset = ViewTransform.clampOffset(

@@ -14,42 +14,46 @@ class FilterBar extends ConsumerWidget {
     final matchingIds = ref.watch(matchingSeatIdsProvider);
     final notifier = ref.read(filterProvider.notifier);
 
+    final chips = <Widget>[
+      for (final type in SeatType.values)
+        _FilterPill(
+          label: type.label,
+          selected: filter.types.contains(type),
+          onTap: () => notifier.toggleType(type),
+        ),
+      for (final status in StatusFilter.values)
+        _FilterPill(
+          label: status.label,
+          selected: filter.statuses.contains(status),
+          onTap: () => notifier.toggleStatus(status),
+        ),
+      if (filter.isActive)
+        TextButton.icon(
+          onPressed: notifier.clear,
+          icon: const Icon(Icons.clear, size: 16, color: Color(0xFFFCA5A5)),
+          label: const Text(
+            'Clear',
+            style: TextStyle(color: Color(0xFFFCA5A5), fontSize: 12),
+          ),
+          style: TextButton.styleFrom(
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(0, 32),
+          ),
+        ),
+    ];
+
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
+          height: 44,
           color: const Color(0xFF171A24),
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-          child: SingleChildScrollView(
+          child: ListView.separated(
             scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final type in SeatType.values) ...[
-                  FilterChip(
-                    label: Text(type.label),
-                    selected: filter.types.contains(type),
-                    onSelected: (_) => notifier.toggleType(type),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                for (final status in StatusFilter.values) ...[
-                  FilterChip(
-                    label: Text(status.label),
-                    selected: filter.statuses.contains(status),
-                    onSelected: (_) => notifier.toggleStatus(status),
-                    visualDensity: VisualDensity.compact,
-                  ),
-                  const SizedBox(width: 6),
-                ],
-                if (filter.isActive)
-                  TextButton.icon(
-                    onPressed: notifier.clear,
-                    icon: const Icon(Icons.clear, size: 16),
-                    label: const Text('Clear'),
-                  ),
-              ],
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            itemCount: chips.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (_, index) => chips[index],
           ),
         ),
         if (filter.isActive && matchingIds.isEmpty)
@@ -74,6 +78,52 @@ class FilterBar extends ConsumerWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? const Color(0xFFF59E0B) : const Color(0xFF232838),
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: selected
+                  ? const Color(0xFFFEF3C7)
+                  : const Color(0xFF334155),
+            ),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected
+                  ? const Color(0xFF12141C)
+                  : const Color(0xFFE2E8F0),
+              fontSize: 12,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

@@ -189,7 +189,7 @@ class CinemaPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    canvas.drawRect(Offset.zero & size, _bgPaint);
+    canvas.drawPaint(_bgPaint);
 
     if (size.isEmpty) return;
 
@@ -198,10 +198,12 @@ class CinemaPainter extends CustomPainter {
     final offset = transform.offset;
 
     // Visible world-space bounds for culling (scalar math, zero Rect allocation).
-    final visLeft = -offset.dx / scale;
-    final visTop = -offset.dy / scale;
-    final visRight = (size.width - offset.dx) / scale;
-    final visBottom = (size.height - offset.dy) / scale;
+    // Include a generous margin so seats never pop out before reaching the edge.
+    const cullMargin = 120.0;
+    final visLeft = -offset.dx / scale - cullMargin;
+    final visTop = -offset.dy / scale - cullMargin;
+    final visRight = (size.width - offset.dx) / scale + cullMargin;
+    final visBottom = (size.height - offset.dy) / scale + cullMargin;
 
     canvas.save();
     canvas.translate(offset.dx, offset.dy);

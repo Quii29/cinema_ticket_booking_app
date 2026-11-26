@@ -81,5 +81,44 @@ void main() {
       expect(container.read(selectedSeatIdsProvider).length, 1);
       expect(find.text('1 seat selected'), findsOneWidget);
     });
+
+    testWidgets('SelectionSidePanel collapses and removes in landscape',
+        (tester) async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final seats = container.read(seatsProvider);
+      final available =
+          seats.where((s) => s.status == SeatStatus.available).take(2).toList();
+      container.read(selectedSeatIdsProvider.notifier).toggle(available[0]);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(
+            home: Scaffold(
+              body: Row(
+                children: [
+                  Expanded(child: SizedBox()),
+                  SelectionSidePanel(),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
+
+      expect(find.text('1 seat selected'), findsOneWidget);
+
+      // Collapse side panel.
+      await tester.tap(find.byTooltip('Collapse tickets'));
+      await tester.pumpAndSettle();
+      expect(find.text('1'), findsOneWidget);
+
+      // Expand side panel again.
+      await tester.tap(find.byTooltip('Expand tickets'));
+      await tester.pumpAndSettle();
+      expect(find.text('1 seat selected'), findsOneWidget);
+    });
   });
 }

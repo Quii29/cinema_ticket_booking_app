@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -99,21 +100,38 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
           notify: false,
         );
 
-        return GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTapUp: (details) => _onTapUp(details, layout, viewController),
-          onScaleStart: (details) => _onScaleStart(details, viewController),
-          onScaleUpdate: (details) => _onScaleUpdate(details, viewController),
-          onScaleEnd: _onScaleEnd,
-          child: CustomPaint(
-            painter: CinemaPainter(
-              layout: layout,
-              viewController: viewController,
-              selectedIds: selectedIds,
-              hasActiveFilter: filter.isActive,
-              matchingIds: matchingIds,
+        return Listener(
+          onPointerSignal: (event) {
+            if (event is PointerScrollEvent) {
+              final scaleFactor = event.scrollDelta.dy < 0 ? 1.12 : 0.89;
+              final startTransform = viewController.transform;
+              final worldFocal = startTransform.toWorld(event.localPosition);
+              viewController.applyScaleGesture(
+                startTransform: startTransform,
+                worldFocal: worldFocal,
+                currentLocalFocal: event.localPosition,
+                scaleFactor: scaleFactor,
+              );
+            }
+          },
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTapUp: (details) => _onTapUp(details, layout, viewController),
+            onScaleStart: (details) => _onScaleStart(details, viewController),
+            onScaleUpdate: (details) => _onScaleUpdate(details, viewController),
+            onScaleEnd: _onScaleEnd,
+            child: ClipRect(
+              child: CustomPaint(
+                painter: CinemaPainter(
+                  layout: layout,
+                  viewController: viewController,
+                  selectedIds: selectedIds,
+                  hasActiveFilter: filter.isActive,
+                  matchingIds: matchingIds,
+                ),
+                size: Size.infinite,
+              ),
             ),
-            size: Size.infinite,
           ),
         );
       },

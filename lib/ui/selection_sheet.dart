@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../models/seat.dart';
 import '../state/providers.dart';
 
 /// Formats an integer VND amount with dot thousands separators, e.g. `80.000 đ`.
@@ -16,6 +17,7 @@ String formatVnd(int amount) {
   return '${buffer.toString()} đ';
 }
 
+/// Portrait expandable bottom sheet for selected seats.
 class SelectionSheet extends ConsumerWidget {
   const SelectionSheet({super.key});
 
@@ -23,25 +25,15 @@ class SelectionSheet extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedSeats = ref.watch(selectedSeatsProvider);
     final totalPrice = ref.watch(totalPriceProvider);
-    final layout = ref.watch(seatLayoutProvider);
-    final viewController = ref.watch(viewControllerProvider);
-
-    final isLandscape =
-        MediaQuery.of(context).orientation == Orientation.landscape;
-    final initialSize = isLandscape ? 0.18 : 0.13;
-    final minSize = isLandscape ? 0.16 : 0.12;
-    final maxSize = isLandscape ? 0.42 : 0.48;
-    final snapSizes = isLandscape ? const [0.18, 0.42] : const [0.13, 0.45];
 
     final count = selectedSeats.length;
     final countLabel = count == 1 ? '1 seat selected' : '$count seats selected';
 
     return DraggableScrollableSheet(
-      initialChildSize: initialSize,
-      minChildSize: minSize,
-      maxChildSize: maxSize,
-      snap: true,
-      snapSizes: snapSizes,
+      initialChildSize: 0.14,
+      minChildSize: 0.11,
+      maxChildSize: 0.50,
+      snap: false,
       builder: (context, scrollController) {
         return Container(
           decoration: const BoxDecoration(
@@ -53,107 +45,316 @@ class SelectionSheet extends ConsumerWidget {
           ),
           child: Material(
             type: MaterialType.transparency,
-            child: ListView(
+            child: CustomScrollView(
               controller: scrollController,
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-            children: [
-              Center(
-                child: Container(
-                  width: 36,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 10),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFF475569),
-                    borderRadius: BorderRadius.circular(2),
+              slivers: [
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _SheetHeaderDelegate(
+                    countLabel: countLabel,
+                    totalText: formatVnd(totalPrice),
                   ),
                 ),
-              ),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    countLabel,
-                    style: const TextStyle(
-                      color: Color(0xFFF1F5F9),
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                  Text(
-                    formatVnd(totalPrice),
-                    style: const TextStyle(
-                      color: Color(0xFFF59E0B),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const Divider(height: 1, color: Color(0xFF2D3348)),
-              if (selectedSeats.isEmpty)
-                const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 24),
-                  child: Center(
-                    child: Text(
-                      'Tap an available seat on the map to select it.',
-                      style: TextStyle(color: Color(0xFF94A3B8), fontSize: 14),
-                    ),
-                  ),
-                )
-              else
-                for (final seat in selectedSeats)
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: CircleAvatar(
-                      backgroundColor: const Color(0xFFF59E0B),
-                      foregroundColor: const Color(0xFF12141C),
-                      radius: 18,
-                      child: Text(
-                        seat.id,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+                if (selectedSeats.isEmpty)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 24,
+                      ),
+                      child: Center(
+                        child: Text(
+                          'Tap an available seat on the map to select it.',
+                          style: TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 14,
+                          ),
                         ),
                       ),
                     ),
-                    title: Text(
-                      'Row ${seat.row}, Seat ${seat.number}',
-                      style: const TextStyle(
-                        color: Color(0xFFF1F5F9),
-                        fontWeight: FontWeight.w600,
+                  )
+                else
+                  SliverPadding(
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate(
+                        (context, index) =>
+                            _SeatListItem(seat: selectedSeats[index]),
+                        childCount: selectedSeats.length,
                       ),
                     ),
-                    subtitle: Text(
-                      '${seat.type.label} • ${formatVnd(seat.price)}',
-                      style: const TextStyle(
-                        color: Color(0xFF94A3B8),
-                        fontSize: 13,
-                      ),
-                    ),
-                    trailing: IconButton(
-                      icon: const Icon(
-                        Icons.close,
-                        color: Color(0xFF94A3B8),
-                      ),
-                      tooltip: 'Remove ${seat.id}',
-                      onPressed: () {
-                        ref
-                            .read(selectedSeatIdsProvider.notifier)
-                            .remove(seat.id);
-                      },
-                    ),
-                    onTap: () {
-                      final geom = layout.byId[seat.id];
-                      if (geom != null) {
-                        viewController.focusOn(geom.rect, seatId: seat.id);
-                      }
-                    },
                   ),
-            ],
-          ),
+              ],
+            ),
           ),
         );
+      },
+    );
+  }
+}
+
+class _SheetHeaderDelegate extends SliverPersistentHeaderDelegate {
+  const _SheetHeaderDelegate({
+    required this.countLabel,
+    required this.totalText,
+  });
+
+  final String countLabel;
+  final String totalText;
+
+  @override
+  double get minExtent => 64;
+
+  @override
+  double get maxExtent => 64;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    return Container(
+      height: 64,
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFF1A1D28),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(18)),
+        border: Border(
+          bottom: BorderSide(color: Color(0xFF2D3348), width: 1),
+        ),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Container(
+            width: 36,
+            height: 4,
+            decoration: BoxDecoration(
+              color: const Color(0xFF475569),
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                countLabel,
+                style: const TextStyle(
+                  color: Color(0xFFF1F5F9),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              Text(
+                totalText,
+                style: const TextStyle(
+                  color: Color(0xFFF59E0B),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(covariant _SheetHeaderDelegate oldDelegate) {
+    return oldDelegate.countLabel != countLabel ||
+        oldDelegate.totalText != totalText;
+  }
+}
+
+/// Collapsible right-hand side panel for landscape mode.
+class SelectionSidePanel extends ConsumerStatefulWidget {
+  const SelectionSidePanel({super.key});
+
+  @override
+  ConsumerState<SelectionSidePanel> createState() => _SelectionSidePanelState();
+}
+
+class _SelectionSidePanelState extends ConsumerState<SelectionSidePanel> {
+  bool _expanded = true;
+
+  @override
+  Widget build(BuildContext context) {
+    final selectedSeats = ref.watch(selectedSeatsProvider);
+    final totalPrice = ref.watch(totalPriceProvider);
+    final count = selectedSeats.length;
+
+    if (!_expanded) {
+      return Container(
+        width: 56,
+        decoration: const BoxDecoration(
+          color: Color(0xFF1A1D28),
+          border: Border(
+            left: BorderSide(color: Color(0xFF2D3348), width: 1),
+          ),
+        ),
+        child: Column(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.chevron_left, color: Color(0xFFF1F5F9)),
+              tooltip: 'Expand tickets',
+              onPressed: () => setState(() => _expanded = true),
+            ),
+            const SizedBox(height: 8),
+            CircleAvatar(
+              radius: 16,
+              backgroundColor: const Color(0xFFF59E0B),
+              foregroundColor: const Color(0xFF12141C),
+              child: Text(
+                '$count',
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final countLabel = count == 1 ? '1 seat selected' : '$count seats selected';
+
+    return Container(
+      width: 260,
+      decoration: const BoxDecoration(
+        color: Color(0xFF1A1D28),
+        border: Border(
+          left: BorderSide(color: Color(0xFF2D3348), width: 1),
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 4, 8),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          countLabel,
+                          style: const TextStyle(
+                            color: Color(0xFFF1F5F9),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        Text(
+                          formatVnd(totalPrice),
+                          style: const TextStyle(
+                            color: Color(0xFFF59E0B),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(
+                      Icons.chevron_right,
+                      color: Color(0xFF94A3B8),
+                    ),
+                    tooltip: 'Collapse tickets',
+                    onPressed: () => setState(() => _expanded = false),
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1, color: Color(0xFF2D3348)),
+            Expanded(
+              child: selectedSeats.isEmpty
+                  ? const Center(
+                      child: Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text(
+                          'Tap an available seat on the map to select it.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF94A3B8),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    )
+                  : ListView.builder(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 4,
+                      ),
+                      itemCount: selectedSeats.length,
+                      itemBuilder: (context, index) =>
+                          _SeatListItem(seat: selectedSeats[index]),
+                    ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SeatListItem extends ConsumerWidget {
+  const _SeatListItem({required this.seat});
+
+  final Seat seat;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = ref.watch(seatLayoutProvider);
+    final viewController = ref.watch(viewControllerProvider);
+
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      leading: CircleAvatar(
+        backgroundColor: const Color(0xFFF59E0B),
+        foregroundColor: const Color(0xFF12141C),
+        radius: 18,
+        child: Text(
+          seat.id,
+          style: const TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ),
+      title: Text(
+        'Row ${seat.row}, Seat ${seat.number}',
+        style: const TextStyle(
+          color: Color(0xFFF1F5F9),
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      subtitle: Text(
+        '${seat.type.label} • ${formatVnd(seat.price)}',
+        style: const TextStyle(
+          color: Color(0xFF94A3B8),
+          fontSize: 12.5,
+        ),
+      ),
+      trailing: IconButton(
+        icon: const Icon(Icons.close, color: Color(0xFF94A3B8)),
+        tooltip: 'Remove ${seat.id}',
+        onPressed: () {
+          ref.read(selectedSeatIdsProvider.notifier).remove(seat.id);
+        },
+      ),
+      onTap: () {
+        final geom = layout.byId[seat.id];
+        if (geom != null) {
+          viewController.focusOn(geom.rect, seatId: seat.id);
+        }
       },
     );
   }

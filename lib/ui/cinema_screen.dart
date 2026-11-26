@@ -12,6 +12,9 @@ class CinemaScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final isLandscape =
+        MediaQuery.of(context).orientation == Orientation.landscape;
+
     return Scaffold(
       backgroundColor: const Color(0xFF12141C),
       appBar: AppBar(
@@ -27,24 +30,49 @@ class CinemaScreen extends ConsumerWidget {
           ),
         ],
       ),
-      body: const Column(
-        children: [
-          FilterBar(),
-          Expanded(
-            child: Stack(
+      body: isLandscape
+          ? const Row(
               children: [
-                SeatMapView(),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: LegendPanel(),
+                Expanded(
+                  child: Column(
+                    children: [
+                      FilterBar(),
+                      Expanded(
+                        child: Stack(
+                          children: [
+                            SeatMapView(),
+                            Positioned(
+                              top: 12,
+                              right: 12,
+                              child: LegendPanel(),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                SelectionSheet(),
+                SelectionSidePanel(),
+              ],
+            )
+          : const Column(
+              children: [
+                FilterBar(),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      SeatMapView(),
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: LegendPanel(),
+                      ),
+                      SelectionSheet(),
+                    ],
+                  ),
+                ),
               ],
             ),
-          ),
-        ],
-      ),
     );
   }
 }
