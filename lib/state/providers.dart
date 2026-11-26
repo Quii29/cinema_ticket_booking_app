@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/mock_seat_data.dart';
 import '../logic/seat_layout.dart';
 import '../logic/view_transform.dart';
+import '../models/filter_state.dart';
 import '../models/seat.dart';
 
 const int maxSelectedSeats = 8;
@@ -83,4 +84,47 @@ final totalPriceProvider = Provider<int>((ref) {
     total += seat.price;
   }
   return total;
+});
+
+class FilterNotifier extends Notifier<FilterState> {
+  @override
+  FilterState build() => const FilterState();
+
+  void toggleType(SeatType type) {
+    final next = {...state.types};
+    if (!next.remove(type)) {
+      next.add(type);
+    }
+    state = state.copyWith(types: next);
+  }
+
+  void toggleStatus(StatusFilter status) {
+    final next = {...state.statuses};
+    if (!next.remove(status)) {
+      next.add(status);
+    }
+    state = state.copyWith(statuses: next);
+  }
+
+  void clear() {
+    if (!state.isActive) return;
+    state = const FilterState();
+  }
+}
+
+final filterProvider =
+    NotifierProvider<FilterNotifier, FilterState>(FilterNotifier.new);
+
+final matchingSeatIdsProvider = Provider<Set<String>>((ref) {
+  final seats = ref.watch(seatsProvider);
+  final filter = ref.watch(filterProvider);
+  final selectedIds = ref.watch(selectedSeatIdsProvider);
+
+  if (!filter.isActive) {
+    return {for (final s in seats) s.id};
+  }
+  return {
+    for (final s in seats)
+      if (filter.matches(s, selectedIds)) s.id,
+  };
 });

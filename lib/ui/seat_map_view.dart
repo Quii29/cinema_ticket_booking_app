@@ -83,6 +83,8 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
     final layout = ref.watch(seatLayoutProvider);
     final viewController = ref.watch(viewControllerProvider);
     final selectedIds = ref.watch(selectedSeatIdsProvider);
+    final filter = ref.watch(filterProvider);
+    final matchingIds = ref.watch(matchingSeatIdsProvider);
 
     if (_attachedController != viewController) {
       _attachedController?.detachTickerProvider();
@@ -108,6 +110,8 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
               layout: layout,
               viewController: viewController,
               selectedIds: selectedIds,
+              hasActiveFilter: filter.isActive,
+              matchingIds: matchingIds,
             ),
             size: Size.infinite,
           ),

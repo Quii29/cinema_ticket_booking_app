@@ -279,6 +279,14 @@ class ViewController extends ChangeNotifier {
     animateTo(ViewTransform(scale: targetScale, offset: clampedOffset));
   }
 
+  /// Smoothly animates the camera back to the default fit-to-view transform
+  /// without touching filter or selection state.
+  void resetView() {
+    if (_viewportSize.isEmpty) return;
+    _highlightedSeatId = null;
+    animateTo(ViewTransform.fitToView(worldBounds, _viewportSize));
+  }
+
   @override
   void dispose() {
     _animController?.dispose();

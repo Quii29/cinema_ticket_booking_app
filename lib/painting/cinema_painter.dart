@@ -14,6 +14,8 @@ class CinemaPainter extends CustomPainter {
     required this.layout,
     required this.viewController,
     this.selectedIds = const {},
+    this.hasActiveFilter = false,
+    this.matchingIds = const {},
   })  : _screenPath = _buildScreenPath(layout.screenRect),
         _screenLabelPainter = _buildTextPainter(
           'SCREEN',
@@ -63,6 +65,8 @@ class CinemaPainter extends CustomPainter {
   final SeatLayout layout;
   final ViewController viewController;
   final Set<String> selectedIds;
+  final bool hasActiveFilter;
+  final Set<String> matchingIds;
 
   static const double _labelZoomThreshold = 0.75;
 
@@ -136,6 +140,19 @@ class CinemaPainter extends CustomPainter {
     ..color = const Color(0xFF38BDF8)
     ..style = PaintingStyle.stroke
     ..strokeWidth = 4.0;
+
+  // Dimmed paints for non-matching seats when a filter is active.
+  final Paint _dimmedFillPaint = Paint()..color = const Color(0x331E293B);
+  final Paint _dimmedBorderPaint = Paint()
+    ..color = const Color(0x33475569)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 1.0;
+  final Paint _dimmedSelectedFillPaint = Paint()
+    ..color = const Color(0x33F59E0B);
+  final Paint _dimmedSelectedBorderPaint = Paint()
+    ..color = const Color(0x99FEF3C7)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 2.0;
 
   final Path _screenPath;
   final TextPainter _screenLabelPainter;
@@ -235,6 +252,21 @@ class CinemaPainter extends CustomPainter {
   void _paintSeat(Canvas canvas, SeatGeometry geom, bool showSeatLabels) {
     final seat = geom.seat;
     final isSelected = selectedIds.contains(seat.id);
+    final isDimmed = hasActiveFilter && !matchingIds.contains(seat.id);
+
+    if (isDimmed) {
+      if (isSelected) {
+        canvas.drawRRect(geom.rrect, _dimmedSelectedFillPaint);
+        canvas.drawRRect(geom.rrect, _dimmedSelectedBorderPaint);
+      } else {
+        canvas.drawRRect(geom.rrect, _dimmedFillPaint);
+        canvas.drawRRect(geom.rrect, _dimmedBorderPaint);
+      }
+      if (viewController.highlightedSeatId == seat.id) {
+        canvas.drawRRect(geom.rrect, _highlightRingPaint);
+      }
+      return;
+    }
 
     if (isSelected) {
       canvas.drawRRect(geom.rrect, _selectedFillPaint);
@@ -346,6 +378,8 @@ class CinemaPainter extends CustomPainter {
   bool shouldRepaint(covariant CinemaPainter oldDelegate) {
     return oldDelegate.layout != layout ||
         oldDelegate.viewController != viewController ||
-        oldDelegate.selectedIds != selectedIds;
+        oldDelegate.selectedIds != selectedIds ||
+        oldDelegate.hasActiveFilter != hasActiveFilter ||
+        oldDelegate.matchingIds != matchingIds;
   }
 }
