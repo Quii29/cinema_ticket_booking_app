@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
+import 'package:flutter/animation.dart';
 import 'package:flutter/foundation.dart';
-import 'package:flutter/painting.dart';
 
 /// Immutable 2D affine view transform mapping world coordinates <-> screen
 /// coordinates:
@@ -133,12 +133,34 @@ class ViewController extends ChangeNotifier {
   double _minScale = 0.85;
   double _maxScale = 4.0;
   ViewTransform _transform = const ViewTransform(scale: 1.0, offset: Offset.zero);
+  String? _highlightedSeatId;
+  AnimationController? _animController;
 
   ViewTransform get transform => _transform;
   Size get viewportSize => _viewportSize;
   double get fitScale => _fitScale;
   double get minScale => _minScale;
   double get maxScale => _maxScale;
+  String? get highlightedSeatId => _highlightedSeatId;
+
+  void attachTickerProvider(TickerProvider vsync) {
+    if (_animController != null) return;
+    _animController = AnimationController(
+      vsync: vsync,
+      duration: const Duration(milliseconds: 350),
+    );
+  }
+
+  void detachTickerProvider() {
+    _animController?.dispose();
+    _animController = null;
+  }
+
+  void clearHighlight() {
+    if (_highlightedSeatId == null) return;
+    _highlightedSeatId = null;
+    notifyListeners();
+  }
 
   /// Updates the viewport size. On first non-empty layout, fits the map to
   /// view. On subsequent size changes (e.g. screen rotation), keeps the same
@@ -186,6 +208,8 @@ class ViewController extends ChangeNotifier {
     required Offset currentLocalFocal,
     required double scaleFactor,
   }) {
+    _animController?.stop();
+    _highlightedSeatId = null;
     _transform = ViewTransform.zoomAroundFocal(
       startTransform: startTransform,
       worldFocal: worldFocal,
@@ -197,5 +221,68 @@ class ViewController extends ChangeNotifier {
       viewport: _viewportSize,
     );
     notifyListeners();
+  }
+
+  /// Smoothly animates the camera to [target] (or applies immediately if no
+  /// [TickerProvider] is attached, e.g. in unit tests).
+  void animateTo(ViewTransform target) {
+    final controller = _animController;
+    if (controller == null) {
+      _transform = target;
+      notifyListeners();
+      return;
+    }
+
+    controller.stop();
+    final start = _transform;
+    final curved = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeInOut,
+    );
+
+    void listener() {
+      final t = curved.value;
+      _transform = ViewTransform(
+        scale: start.scale + (target.scale - start.scale) * t,
+        offset: Offset.lerp(start.offset, target.offset, t)!,
+      );
+      notifyListeners();
+    }
+
+    controller.addListener(listener);
+    controller.forward(from: 0.0).whenComplete(() {
+      controller.removeListener(listener);
+      curved.dispose();
+    });
+  }
+
+  /// Smoothly focuses the camera on [seatRect] (positioned above the bottom
+  /// sheet) and optionally highlights [seatId].
+  void focusOn(Rect seatRect, {String? seatId}) {
+    if (_viewportSize.isEmpty) return;
+
+    final targetScale =
+        math.max(_transform.scale, _fitScale * 2.2).clamp(_minScale, _maxScale);
+    final targetScreenCenter = Offset(
+      _viewportSize.width / 2,
+      _viewportSize.height * 0.42,
+    );
+    final rawOffset = targetScreenCenter - seatRect.center * targetScale;
+    final clampedOffset = ViewTransform.clampOffset(
+      offset: rawOffset,
+      scale: targetScale,
+      worldBounds: worldBounds,
+      viewport: _viewportSize,
+    );
+
+    _highlightedSeatId = seatId;
+    animateTo(ViewTransform(scale: targetScale, offset: clampedOffset));
+  }
+
+  @override
+  void dispose() {
+    _animController?.dispose();
+    _animController = null;
+    super.dispose();
   }
 }

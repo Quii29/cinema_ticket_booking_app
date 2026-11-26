@@ -124,5 +124,20 @@ void main() {
       expect(afterCenterWorld.dx, closeTo(beforeCenterWorld.dx, 1e-6));
       expect(afterCenterWorld.dy, closeTo(beforeCenterWorld.dy, 1e-6));
     });
+
+    test('focusOn zooms in, moves seat into viewport, and sets highlight', () {
+      final controller = ViewController(worldBounds: worldBounds);
+      controller.updateViewportSize(const Size(400, 800), notify: false);
+
+      const seatRect = Rect.fromLTWH(100, 200, 36, 36);
+      controller.focusOn(seatRect, seatId: 'D10');
+
+      expect(controller.highlightedSeatId, 'D10');
+      expect(controller.transform.scale, greaterThan(controller.fitScale));
+
+      final screenPos = controller.transform.toScreen(seatRect.center);
+      expect(screenPos.dx, inInclusiveRange(0.0, 400.0));
+      expect(screenPos.dy, inInclusiveRange(0.0, 800.0));
+    });
   });
 }

@@ -14,9 +14,17 @@ class SeatMapView extends ConsumerStatefulWidget {
   ConsumerState<SeatMapView> createState() => _SeatMapViewState();
 }
 
-class _SeatMapViewState extends ConsumerState<SeatMapView> {
+class _SeatMapViewState extends ConsumerState<SeatMapView>
+    with SingleTickerProviderStateMixin {
   ViewTransform? _startTransform;
   Offset? _worldFocal;
+  ViewController? _attachedController;
+
+  @override
+  void dispose() {
+    _attachedController?.detachTickerProvider();
+    super.dispose();
+  }
 
   void _onScaleStart(ScaleStartDetails details, ViewController controller) {
     _startTransform = controller.transform;
@@ -51,8 +59,12 @@ class _SeatMapViewState extends ConsumerState<SeatMapView> {
       transform: controller.transform,
       layout: layout,
     );
-    if (seat == null) return;
+    if (seat == null) {
+      controller.clearHighlight();
+      return;
+    }
 
+    controller.clearHighlight();
     final feedback = ref.read(selectedSeatIdsProvider.notifier).toggle(seat);
     if (feedback == SelectionFeedback.maxReached && mounted) {
       ScaffoldMessenger.of(context)
@@ -71,6 +83,12 @@ class _SeatMapViewState extends ConsumerState<SeatMapView> {
     final layout = ref.watch(seatLayoutProvider);
     final viewController = ref.watch(viewControllerProvider);
     final selectedIds = ref.watch(selectedSeatIdsProvider);
+
+    if (_attachedController != viewController) {
+      _attachedController?.detachTickerProvider();
+      viewController.attachTickerProvider(this);
+      _attachedController = viewController;
+    }
 
     return LayoutBuilder(
       builder: (context, constraints) {

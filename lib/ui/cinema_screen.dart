@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'seat_map_view.dart';
+import 'selection_sheet.dart';
 
 class CinemaScreen extends StatelessWidget {
   const CinemaScreen({super.key});
@@ -13,7 +14,12 @@ class CinemaScreen extends StatelessWidget {
         title: const Text('Cinema Seat Map'),
         backgroundColor: const Color(0xFF1A1D28),
       ),
-      body: const SeatMapView(),
+      body: const Stack(
+        children: [
+          SeatMapView(),
+          SelectionSheet(),
+        ],
+      ),
     );
   }
 }

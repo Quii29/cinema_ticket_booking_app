@@ -131,6 +131,12 @@ class CinemaPainter extends CustomPainter {
     ..style = PaintingStyle.stroke
     ..strokeWidth = 1.5;
 
+  // Focus highlight ring (drawn on top of the focused seat).
+  final Paint _highlightRingPaint = Paint()
+    ..color = const Color(0xFF38BDF8)
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 4.0;
+
   final Path _screenPath;
   final TextPainter _screenLabelPainter;
   final Map<String, TextPainter> _zonePainters;
@@ -263,6 +269,10 @@ class CinemaPainter extends CustomPainter {
           canvas.drawRRect(geom.rrect, _lockedBorderPaint);
           _paintLockedSlash(canvas, geom.center);
       }
+    }
+
+    if (viewController.highlightedSeatId == seat.id) {
+      canvas.drawRRect(geom.rrect, _highlightRingPaint);
     }
   }
 
