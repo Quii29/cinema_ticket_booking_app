@@ -5,6 +5,7 @@ import '../logic/seat_layout.dart';
 import '../logic/view_transform.dart';
 import '../models/filter_state.dart';
 import '../models/seat.dart';
+import '../painting/cinema_painter.dart';
 
 const int maxSelectedSeats = 8;
 
@@ -22,6 +23,11 @@ final seatsProvider = Provider<List<Seat>>((ref) {
 final seatLayoutProvider = Provider<SeatLayout>((ref) {
   final seats = ref.watch(seatsProvider);
   return SeatLayout.compute(seats);
+});
+
+final cinemaPainterCacheProvider = Provider<CinemaPainterCache>((ref) {
+  final layout = ref.watch(seatLayoutProvider);
+  return CinemaPainterCache(layout);
 });
 
 final viewControllerProvider = Provider<ViewController>((ref) {

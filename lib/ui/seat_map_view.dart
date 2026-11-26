@@ -19,35 +19,52 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
     with SingleTickerProviderStateMixin {
   ViewTransform? _startTransform;
   Offset? _worldFocal;
+  double _baseScale = 1.0;
+  int _lastPointerCount = 0;
   ViewController? _attachedController;
 
   @override
   void dispose() {
-    _attachedController?.detachTickerProvider();
+    _attachedController?.detachTickerProvider(this);
     super.dispose();
   }
 
   void _onScaleStart(ScaleStartDetails details, ViewController controller) {
     _startTransform = controller.transform;
     _worldFocal = controller.transform.toWorld(details.localFocalPoint);
+    _baseScale = 1.0;
+    _lastPointerCount = details.pointerCount;
   }
 
   void _onScaleUpdate(ScaleUpdateDetails details, ViewController controller) {
+    // Re-anchor cleanly if finger count changes mid-gesture (e.g. 1->2 or 2->1)
+    // so the focal point never jumps.
+    if (details.pointerCount != _lastPointerCount) {
+      _startTransform = controller.transform;
+      _worldFocal = controller.transform.toWorld(details.localFocalPoint);
+      _baseScale = details.scale == 0 ? 1.0 : details.scale;
+      _lastPointerCount = details.pointerCount;
+      return;
+    }
+
     final startTransform = _startTransform;
     final worldFocal = _worldFocal;
     if (startTransform == null || worldFocal == null) return;
 
+    final relativeScale = _baseScale == 0 ? details.scale : details.scale / _baseScale;
     controller.applyScaleGesture(
       startTransform: startTransform,
       worldFocal: worldFocal,
       currentLocalFocal: details.localFocalPoint,
-      scaleFactor: details.scale,
+      scaleFactor: relativeScale,
     );
   }
 
   void _onScaleEnd(ScaleEndDetails details) {
     _startTransform = null;
     _worldFocal = null;
+    _baseScale = 1.0;
+    _lastPointerCount = 0;
   }
 
   void _onTapUp(
@@ -82,13 +99,14 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
   @override
   Widget build(BuildContext context) {
     final layout = ref.watch(seatLayoutProvider);
+    final cache = ref.watch(cinemaPainterCacheProvider);
     final viewController = ref.watch(viewControllerProvider);
     final selectedIds = ref.watch(selectedSeatIdsProvider);
     final filter = ref.watch(filterProvider);
     final matchingIds = ref.watch(matchingSeatIdsProvider);
 
     if (_attachedController != viewController) {
-      _attachedController?.detachTickerProvider();
+      _attachedController?.detachTickerProvider(this);
       viewController.attachTickerProvider(this);
       _attachedController = viewController;
     }
@@ -120,16 +138,19 @@ class _SeatMapViewState extends ConsumerState<SeatMapView>
             onScaleStart: (details) => _onScaleStart(details, viewController),
             onScaleUpdate: (details) => _onScaleUpdate(details, viewController),
             onScaleEnd: _onScaleEnd,
-            child: ClipRect(
-              child: CustomPaint(
-                painter: CinemaPainter(
-                  layout: layout,
-                  viewController: viewController,
-                  selectedIds: selectedIds,
-                  hasActiveFilter: filter.isActive,
-                  matchingIds: matchingIds,
+            child: RepaintBoundary(
+              child: ClipRect(
+                child: CustomPaint(
+                  painter: CinemaPainter(
+                    layout: layout,
+                    cache: cache,
+                    viewController: viewController,
+                    selectedIds: selectedIds,
+                    hasActiveFilter: filter.isActive,
+                    matchingIds: matchingIds,
+                  ),
+                  size: Size.infinite,
                 ),
-                size: Size.infinite,
               ),
             ),
           ),

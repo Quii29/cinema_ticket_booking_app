@@ -77,7 +77,11 @@ void main() {
       final viewController = container.read(viewControllerProvider);
       const viewport = Size(400, 800);
       viewController.updateViewportSize(viewport, notify: false);
-      final fit = ViewTransform.fitToView(viewController.worldBounds, viewport);
+      final fit = ViewTransform.fitToView(
+        viewController.worldBounds,
+        viewport,
+        bottomInset: viewport.height * 0.14,
+      );
 
       viewController.applyScaleGesture(
         startTransform: fit,

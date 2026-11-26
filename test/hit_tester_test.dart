@@ -81,7 +81,7 @@ void main() {
     });
 
     test('tapping on a couple seat second half hits that couple seat', () {
-      final couple = layout.byId['K2']!;
+      final couple = layout.byId['N2']!;
       final secondHalf = Offset(
         couple.rect.left + couple.rect.width * 0.75,
         couple.center.dy,
@@ -92,7 +92,7 @@ void main() {
         layout: layout,
         scale: 1.0,
       );
-      expect(hit?.id, 'K2');
+      expect(hit?.id, 'N2');
     });
 
     test('tapping on the centre aisle returns null', () {

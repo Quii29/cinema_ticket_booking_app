@@ -69,11 +69,21 @@ void main() {
 
       // Tap first item -> focuses without changing selection.
       await tester.tap(
-        find.text('Row ${available[0].row}, Seat ${available[0].number}'),
+        find.text('${available[0].id} • ${formatVnd(available[0].price)}'),
       );
       await tester.pumpAndSettle();
       expect(viewController.highlightedSeatId, available[0].id);
       expect(container.read(selectedSeatIdsProvider).length, 2);
+
+      // Tap View details -> reveals row/seat/type details.
+      await tester.tap(find.byTooltip('View details').first);
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Row ${available[0].row}, Seat ${available[0].number} • ${available[0].type.label}',
+        ),
+        findsOneWidget,
+      );
 
       // Tap remove on first item -> updates provider immediately.
       await tester.tap(find.byTooltip('Remove ${available[0].id}'));

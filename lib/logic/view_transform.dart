@@ -28,10 +28,12 @@ class ViewTransform {
     Rect worldBounds,
     Size viewport, {
     double paddingFactor = defaultPaddingFactor,
+    double bottomInset = 0.0,
   }) {
     if (viewport.isEmpty || worldBounds.isEmpty) return 1.0;
+    final usableHeight = math.max(1.0, viewport.height - bottomInset);
     final scaleX = viewport.width / worldBounds.width;
-    final scaleY = viewport.height / worldBounds.height;
+    final scaleY = usableHeight / worldBounds.height;
     return math.min(scaleX, scaleY) * paddingFactor;
   }
 
@@ -43,22 +45,26 @@ class ViewTransform {
     Rect worldBounds,
     Size viewport, {
     double paddingFactor = defaultPaddingFactor,
+    double bottomInset = 0.0,
   }) {
     final fitScale = computeFitScale(
       worldBounds,
       viewport,
       paddingFactor: paddingFactor,
+      bottomInset: bottomInset,
     );
+    final usableHeight = math.max(1.0, viewport.height - bottomInset);
     final offset = Offset(
       viewport.width / 2 - worldBounds.center.dx * fitScale,
-      viewport.height / 2 - worldBounds.center.dy * fitScale,
+      usableHeight / 2 - worldBounds.center.dy * fitScale,
     );
     return ViewTransform(scale: fitScale, offset: offset);
   }
 
   /// Clamps [offset] so the map's [worldBounds] always overlap the [viewport]
-  /// by at least `min(25% of viewport, scaled map size)` on each axis.
-  /// This guarantees the user can never drag the map completely off-screen.
+  /// by at least `min(40% of viewport, 70% of scaled map size)` on each axis.
+  /// This leaves a comfortable visible area near edges in both portrait and
+  /// landscape.
   static Offset clampOffset({
     required Offset offset,
     required double scale,
@@ -70,8 +76,8 @@ class ViewTransform {
     final scaledWidth = worldBounds.width * scale;
     final scaledHeight = worldBounds.height * scale;
 
-    final marginX = math.min(viewport.width * 0.25, scaledWidth);
-    final marginY = math.min(viewport.height * 0.25, scaledHeight);
+    final marginX = math.min(viewport.width * 0.40, scaledWidth * 0.70);
+    final marginY = math.min(viewport.height * 0.40, scaledHeight * 0.70);
 
     final minDx = marginX - worldBounds.right * scale;
     final maxDx = viewport.width - marginX - worldBounds.left * scale;
@@ -135,6 +141,15 @@ class ViewController extends ChangeNotifier {
   ViewTransform _transform = const ViewTransform(scale: 1.0, offset: Offset.zero);
   String? _highlightedSeatId;
   AnimationController? _animController;
+  CurvedAnimation? _curvedAnim;
+  TickerProvider? _attachedVsync;
+
+  // Active animation endpoints in world-focus space for smooth linear glide.
+  double _animStartScale = 1.0;
+  double _animTargetScale = 1.0;
+  Offset _animStartWorldFocus = Offset.zero;
+  Offset _animTargetWorldFocus = Offset.zero;
+  Offset _animScreenAnchor = Offset.zero;
 
   ViewTransform get transform => _transform;
   Size get viewportSize => _viewportSize;
@@ -144,16 +159,47 @@ class ViewController extends ChangeNotifier {
   String? get highlightedSeatId => _highlightedSeatId;
 
   void attachTickerProvider(TickerProvider vsync) {
-    if (_animController != null) return;
-    _animController = AnimationController(
+    if (_attachedVsync == vsync && _animController != null) return;
+    _curvedAnim?.dispose();
+    _animController?.dispose();
+
+    final controller = AnimationController(
       vsync: vsync,
-      duration: const Duration(milliseconds: 350),
+      duration: const Duration(milliseconds: 420),
     );
+    final curved = CurvedAnimation(
+      parent: controller,
+      curve: Curves.easeInOutCubic,
+    );
+    curved.addListener(_onAnimationTick);
+    _animController = controller;
+    _curvedAnim = curved;
+    _attachedVsync = vsync;
   }
 
-  void detachTickerProvider() {
+  void detachTickerProvider([TickerProvider? vsync]) {
+    if (vsync != null && _attachedVsync != vsync) return;
+    _curvedAnim?.dispose();
+    _curvedAnim = null;
     _animController?.dispose();
     _animController = null;
+    _attachedVsync = null;
+  }
+
+  void _onAnimationTick() {
+    final t = _curvedAnim?.value ?? 1.0;
+    final scale = _animStartScale + (_animTargetScale - _animStartScale) * t;
+    final worldFocus =
+        Offset.lerp(_animStartWorldFocus, _animTargetWorldFocus, t)!;
+    final rawOffset = _animScreenAnchor - worldFocus * scale;
+    final clampedOffset = ViewTransform.clampOffset(
+      offset: rawOffset,
+      scale: scale,
+      worldBounds: worldBounds,
+      viewport: _viewportSize,
+    );
+    _transform = ViewTransform(scale: scale, offset: clampedOffset);
+    notifyListeners();
   }
 
   void clearHighlight() {
@@ -171,17 +217,31 @@ class ViewController extends ChangeNotifier {
 
     if (!_initialized) {
       _viewportSize = newSize;
-      _fitScale = ViewTransform.computeFitScale(worldBounds, newSize);
+      final inset = _defaultBottomInset;
+      _fitScale = ViewTransform.computeFitScale(
+        worldBounds,
+        newSize,
+        bottomInset: inset,
+      );
       _minScale = ViewTransform.computeMinScale(_fitScale);
       _maxScale = ViewTransform.computeMaxScale(_fitScale);
-      _transform = ViewTransform.fitToView(worldBounds, newSize);
+      _transform = ViewTransform.fitToView(
+        worldBounds,
+        newSize,
+        bottomInset: inset,
+      );
       _initialized = true;
     } else {
       final oldCenter = Offset(_viewportSize.width / 2, _viewportSize.height / 2);
       final centerWorld = _transform.toWorld(oldCenter);
 
       _viewportSize = newSize;
-      _fitScale = ViewTransform.computeFitScale(worldBounds, newSize);
+      final inset = _defaultBottomInset;
+      _fitScale = ViewTransform.computeFitScale(
+        worldBounds,
+        newSize,
+        bottomInset: inset,
+      );
       _minScale = ViewTransform.computeMinScale(_fitScale);
       _maxScale = ViewTransform.computeMaxScale(_fitScale);
 
@@ -225,7 +285,10 @@ class ViewController extends ChangeNotifier {
 
   /// Smoothly animates the camera to [target] (or applies immediately if no
   /// [TickerProvider] is attached, e.g. in unit tests).
-  void animateTo(ViewTransform target) {
+  ///
+  /// Interpolates the world-space point under [screenAnchor] and scale
+  /// together so pan + zoom glides in a straight, silky-smooth path.
+  void animateTo(ViewTransform target, {Offset? screenAnchor}) {
     final controller = _animController;
     if (controller == null) {
       _transform = target;
@@ -234,30 +297,19 @@ class ViewController extends ChangeNotifier {
     }
 
     controller.stop();
-    final start = _transform;
-    final curved = CurvedAnimation(
-      parent: controller,
-      curve: Curves.easeInOut,
-    );
+    final anchor = screenAnchor ??
+        Offset(_viewportSize.width / 2, _viewportSize.height / 2);
+    _animStartScale = _transform.scale;
+    _animTargetScale = target.scale;
+    _animStartWorldFocus = _transform.toWorld(anchor);
+    _animTargetWorldFocus = target.toWorld(anchor);
+    _animScreenAnchor = anchor;
 
-    void listener() {
-      final t = curved.value;
-      _transform = ViewTransform(
-        scale: start.scale + (target.scale - start.scale) * t,
-        offset: Offset.lerp(start.offset, target.offset, t)!,
-      );
-      notifyListeners();
-    }
-
-    controller.addListener(listener);
-    controller.forward(from: 0.0).whenComplete(() {
-      controller.removeListener(listener);
-      curved.dispose();
-    });
+    controller.forward(from: 0.0);
   }
 
   /// Smoothly focuses the camera on [seatRect] (positioned above the bottom
-  /// sheet) and optionally highlights [seatId].
+  /// sheet in portrait, or centered in landscape) and highlights [seatId].
   void focusOn(Rect seatRect, {String? seatId}) {
     if (_viewportSize.isEmpty) return;
 
@@ -277,21 +329,34 @@ class ViewController extends ChangeNotifier {
     );
 
     _highlightedSeatId = seatId;
-    animateTo(ViewTransform(scale: targetScale, offset: clampedOffset));
+    animateTo(
+      ViewTransform(scale: targetScale, offset: clampedOffset),
+      screenAnchor: targetScreenCenter,
+    );
   }
+
+  double get _defaultBottomInset =>
+      _viewportSize.height > _viewportSize.width
+          ? _viewportSize.height * 0.14
+          : 0.0;
 
   /// Smoothly animates the camera back to the default fit-to-view transform
   /// without touching filter or selection state.
   void resetView() {
     if (_viewportSize.isEmpty) return;
     _highlightedSeatId = null;
-    animateTo(ViewTransform.fitToView(worldBounds, _viewportSize));
+    animateTo(
+      ViewTransform.fitToView(
+        worldBounds,
+        _viewportSize,
+        bottomInset: _defaultBottomInset,
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _animController?.dispose();
-    _animController = null;
+    detachTickerProvider();
     super.dispose();
   }
 }

@@ -4,12 +4,12 @@ Mid-term project for **Mobile App Development**: Topic #2 — **Cinema Auditoriu
 
 ## 1. Mô tả đề tài (Topic Description)
 An interactive cinema auditorium seat map rendered on a single Flutter `CustomPainter` Canvas.
-- **Scale & Layout**: 164 seats across 3 zones separated by a centre aisle and zone gaps:
-  - **Standard** (Rows `A`–`F`, 16 seats/row = 96 seats, 80.000 đ)
-  - **VIP** (Rows `G`–`J`, 14 seats/row = 56 seats, 120.000 đ)
-  - **Couple** (Rows `K`–`L`, 6 double-wide seats/row = 12 seats, 220.000 đ)
+- **Scale & Layout**: 174 seats across 3 zones separated by a centre aisle and zone gaps:
+  - **Standard** (Rows `A`–`G`, 12 seats/row = 84 seats, 80.000 đ)
+  - **VIP** (Rows `H`–`M`, 12 seats/row = 72 seats, 120.000 đ)
+  - **Couple** (Rows `N`–`P`, 6 double-wide seats/row = 18 seats, 220.000 đ)
 - **Visual States (color + non-color cue)**:
-  - **Available**: Zone-tinted fill + solid border (Couple seats also show a centre divider).
+  - **Available**: Zone-tinted fill + solid border (Couple seats are double-wide).
   - **Selected**: Warm amber fill + bright border + checkmark icon.
   - **Booked**: Muted dark grey fill + diagonal `X`.
   - **Locked**: Dark desaturated fill + circle-slash icon.
@@ -75,7 +75,7 @@ test/
   1. On `onScaleStart`, record `startTransform` and `worldFocal = startTransform.toWorld(localFocalPoint)`.
   2. On `onScaleUpdate`, clamp `newScale = (startTransform.scale * details.scale).clamp(minScale, maxScale)`.
   3. Solve `worldFocal * newScale + newOffset = currentLocalFocal` → `newOffset = currentLocalFocal - worldFocal * newScale`.
-- **Bounds clamping (`clampOffset`)**: Keeps at least `min(25% of viewport, scaled map size)` of `worldBounds` overlapping the viewport on each axis so the map can never be dragged completely off-screen.
+- **Bounds clamping (`clampOffset`)**: Keeps at least `min(40% of viewport, 70% of scaled map size)` of `worldBounds` overlapping the viewport on each axis so the map retains a comfortable visible area near edges in both portrait and landscape.
 - **Rotation**: On viewport size change, `ViewController.updateViewportSize` preserves the world point at the old viewport centre and re-clamps.
 
 ## 6. Phương pháp hit-testing (Hit-Testing)
@@ -91,9 +91,9 @@ test/
 - **Two-way sync**: Tapping a seat on the Canvas updates `SelectionSheet`; tapping an item in `SelectionSheet` calls `ViewController.focusOn` (animated) without changing selection; tapping remove updates the Canvas immediately.
 
 ## 8. Tối ưu hiệu năng (Performance Optimization)
-- **Single Canvas**: All 164 seats, screen, aisle, and labels are drawn on one `CustomPainter`.
-- **Zero widget rebuilds on pan/zoom**: `ViewController` (`ChangeNotifier`) is passed as `super(repaint: viewController)` to `CinemaPainter`.
-- **Zero allocations in `paint()`**: All `Paint`, `Path`, `TextPainter`, and `RRect` objects are pre-allocated in constructors or `SeatLayout`.
+- **Single Canvas**: All 174 seats, screen, aisle, and labels are drawn on one `CustomPainter`.
+- **Zero widget rebuilds on pan/zoom**: `ViewController` (`ChangeNotifier`) is passed as `super(repaint: viewController)` to `CinemaPainter`, isolated inside a `RepaintBoundary`.
+- **Zero allocations in `paint()`**: All `Paint`, `Path`, `TextPainter`, and `RRect` objects are pre-allocated once in `CinemaPainterCache` and `SeatLayout`.
 - **Viewport culling**: Seats outside the visible world bounds are skipped before drawing.
 - **Zoom-threshold labels**: Seat ID text is only drawn when `scale >= 0.75`.
 

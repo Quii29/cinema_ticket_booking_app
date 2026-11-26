@@ -60,7 +60,7 @@ class SeatLayout {
   static const double seatGap = 8.0;
   static const double rowGap = 10.0;
   static const double aisleWidth = 36.0;
-  static const double zoneGap = 34.0;
+  static const double zoneGap = 40.0;
   static const double cornerRadius = 6.0;
   static const double coupleSeatWidth = seatSize * 2 + seatGap;
 
@@ -127,7 +127,7 @@ class SeatLayout {
           ZoneLabelLayout(
             type: zone,
             label: zone.label.toUpperCase(),
-            center: Offset(0, currentY - 14),
+            center: Offset(0, currentY - 18),
           ),
         );
       }

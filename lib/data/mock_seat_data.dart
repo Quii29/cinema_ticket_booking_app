@@ -6,10 +6,10 @@ import '../models/seat.dart';
 const int defaultMockSeed = 42;
 
 /// Generates a deterministic cinema auditorium seat list:
-/// - Standard: rows A–F, 16 seats/row (96 seats)
-/// - VIP:      rows G–J, 14 seats/row (56 seats)
-/// - Couple:   rows K–L,  6 couple seats/row (12 couple seats)
-/// Total: 164 seats (within the 150–250 requirement).
+/// - Standard: rows A–G, 12 seats/row (84 seats)
+/// - VIP:      rows H–M, 12 seats/row (72 seats)
+/// - Couple:   rows N–P,  6 couple seats/row (18 couple seats)
+/// Total: 174 seats (within the 150–250 requirement).
 List<Seat> generateMockSeats({int seed = defaultMockSeed}) {
   final random = Random(seed);
   final seats = <Seat>[];
@@ -45,17 +45,17 @@ List<Seat> generateMockSeats({int seed = defaultMockSeed}) {
   }
 
   addZone(
-    rows: const ['A', 'B', 'C', 'D', 'E', 'F'],
-    seatsPerRow: 16,
+    rows: const ['A', 'B', 'C', 'D', 'E', 'F', 'G'],
+    seatsPerRow: 12,
     type: SeatType.standard,
   );
   addZone(
-    rows: const ['G', 'H', 'I', 'J'],
-    seatsPerRow: 14,
+    rows: const ['H', 'I', 'J', 'K', 'L', 'M'],
+    seatsPerRow: 12,
     type: SeatType.vip,
   );
   addZone(
-    rows: const ['K', 'L'],
+    rows: const ['N', 'O', 'P'],
     seatsPerRow: 6,
     type: SeatType.couple,
   );

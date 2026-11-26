@@ -304,58 +304,118 @@ class _SelectionSidePanelState extends ConsumerState<SelectionSidePanel> {
   }
 }
 
-class _SeatListItem extends ConsumerWidget {
+class _SeatListItem extends ConsumerStatefulWidget {
   const _SeatListItem({required this.seat});
 
   final Seat seat;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SeatListItem> createState() => _SeatListItemState();
+}
+
+class _SeatListItemState extends ConsumerState<_SeatListItem> {
+  bool _showDetails = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final seat = widget.seat;
     final layout = ref.watch(seatLayoutProvider);
     final viewController = ref.watch(viewControllerProvider);
 
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: CircleAvatar(
-        backgroundColor: const Color(0xFFF59E0B),
-        foregroundColor: const Color(0xFF12141C),
-        radius: 18,
-        child: Text(
-          seat.id,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      title: Text(
-        'Row ${seat.row}, Seat ${seat.number}',
-        style: const TextStyle(
-          color: Color(0xFFF1F5F9),
-          fontSize: 14,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-      subtitle: Text(
-        '${seat.type.label} • ${formatVnd(seat.price)}',
-        style: const TextStyle(
-          color: Color(0xFF94A3B8),
-          fontSize: 12.5,
-        ),
-      ),
-      trailing: IconButton(
-        icon: const Icon(Icons.close, color: Color(0xFF94A3B8)),
-        tooltip: 'Remove ${seat.id}',
-        onPressed: () {
-          ref.read(selectedSeatIdsProvider.notifier).remove(seat.id);
-        },
-      ),
+    return InkWell(
       onTap: () {
         final geom = layout.byId[seat.id];
         if (geom != null) {
           viewController.focusOn(geom.rect, seatId: seat.id);
         }
       },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                CircleAvatar(
+                  backgroundColor: const Color(0xFFF59E0B),
+                  foregroundColor: const Color(0xFF12141C),
+                  radius: 15,
+                  child: Text(
+                    seat.id,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    '${seat.id} • ${formatVnd(seat.price)}',
+                    style: const TextStyle(
+                      color: Color(0xFFF1F5F9),
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    _showDetails
+                        ? Icons.keyboard_arrow_up
+                        : Icons.keyboard_arrow_down,
+                    color: const Color(0xFF94A3B8),
+                    size: 20,
+                  ),
+                  tooltip: _showDetails ? 'Hide details' : 'View details',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    setState(() => _showDetails = !_showDetails);
+                  },
+                ),
+                IconButton(
+                  icon: const Icon(
+                    Icons.close,
+                    color: Color(0xFF94A3B8),
+                    size: 18,
+                  ),
+                  tooltip: 'Remove ${seat.id}',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () {
+                    ref.read(selectedSeatIdsProvider.notifier).remove(seat.id);
+                  },
+                ),
+              ],
+            ),
+            ClipRect(
+              child: AnimatedSize(
+                duration: const Duration(milliseconds: 200),
+                curve: Curves.easeInOut,
+                alignment: Alignment.topCenter,
+                child: SizedBox(
+                  width: double.infinity,
+                  child: _showDetails
+                      ? Padding(
+                          padding: const EdgeInsets.only(
+                            left: 40,
+                            top: 2,
+                            bottom: 4,
+                          ),
+                          child: Text(
+                            'Row ${seat.row}, Seat ${seat.number} • ${seat.type.label}',
+                            style: const TextStyle(
+                              color: Color(0xFF94A3B8),
+                              fontSize: 12,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

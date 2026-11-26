@@ -43,7 +43,7 @@ class CinemaScreen extends ConsumerWidget {
                             SeatMapView(),
                             Positioned(
                               top: 12,
-                              right: 12,
+                              left: 12,
                               child: LegendPanel(),
                             ),
                           ],
@@ -64,7 +64,7 @@ class CinemaScreen extends ConsumerWidget {
                       SeatMapView(),
                       Positioned(
                         top: 12,
-                        right: 12,
+                        left: 12,
                         child: LegendPanel(),
                       ),
                       SelectionSheet(),

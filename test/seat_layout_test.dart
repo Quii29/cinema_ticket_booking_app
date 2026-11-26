@@ -11,7 +11,7 @@ void main() {
       final seatsB = generateMockSeats();
 
       expect(seatsA.length, inInclusiveRange(150, 250));
-      expect(seatsA.length, 164);
+      expect(seatsA.length, 174);
 
       for (var i = 0; i < seatsA.length; i++) {
         expect(seatsA[i].id, seatsB[i].id);

@@ -49,6 +49,25 @@ void main() {
 
     expect(find.text('1 seat selected'), findsOneWidget);
     expect(container.read(selectedSeatIdsProvider), {available.id});
+
+    // Verify Reset View still animates smoothly after rotation (does not jump).
+    final viewController = container.read(viewControllerProvider);
+    final fitScale = viewController.fitScale;
+    viewController.applyScaleGesture(
+      startTransform: viewController.transform,
+      worldFocal: Offset.zero,
+      currentLocalFocal: const Offset(400, 200),
+      scaleFactor: 2.0,
+    );
+    final zoomedScale = viewController.transform.scale;
+    await tester.tap(find.byTooltip('Reset View'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 210));
+    // Mid-animation: scale should be between fitScale and zoomedScale.
+    expect(viewController.transform.scale, lessThan(zoomedScale));
+    expect(viewController.transform.scale, greaterThan(fitScale));
+    await tester.pumpAndSettle();
+    expect(viewController.transform.scale, closeTo(fitScale, 1e-6));
   });
 
   testWidgets('Two-finger pinch-to-zoom scales up and down on SeatMapView',
