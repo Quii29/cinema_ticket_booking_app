@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models/filter_state.dart';
 import '../models/seat.dart';
+import '../painting/cinema_colors.dart';
 import '../state/providers.dart';
 
 class FilterBar extends ConsumerWidget {
@@ -21,25 +22,43 @@ class FilterBar extends ConsumerWidget {
           selected: filter.types.contains(type),
           onTap: () => notifier.toggleType(type),
         ),
+      const Padding(
+        padding: EdgeInsets.symmetric(vertical: 6),
+        child: VerticalDivider(width: 8, color: CinemaColors.borderStrong),
+      ),
       for (final status in StatusFilter.values)
         _FilterPill(
           label: status.label,
           selected: filter.statuses.contains(status),
           onTap: () => notifier.toggleStatus(status),
         ),
-      if (filter.isActive)
+      if (filter.isActive) ...[
+        Center(
+          child: Padding(
+            padding: const EdgeInsets.only(left: 4),
+            child: Text(
+              '${matchingIds.length} match${matchingIds.length == 1 ? '' : 'es'}',
+              style: const TextStyle(
+                color: CinemaColors.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ),
         TextButton.icon(
           onPressed: notifier.clear,
-          icon: const Icon(Icons.clear, size: 16, color: Color(0xFFFCA5A5)),
+          icon: const Icon(Icons.clear, size: 16, color: CinemaColors.errorText),
           label: const Text(
             'Clear',
-            style: TextStyle(color: Color(0xFFFCA5A5), fontSize: 12),
+            style: TextStyle(color: CinemaColors.errorText, fontSize: 12),
           ),
           style: TextButton.styleFrom(
             padding: const EdgeInsets.symmetric(horizontal: 10),
             minimumSize: const Size(0, 32),
           ),
         ),
+      ],
     ];
 
     return Column(
@@ -47,7 +66,12 @@ class FilterBar extends ConsumerWidget {
       children: [
         Container(
           height: 44,
-          color: const Color(0xFF171A24),
+          decoration: const BoxDecoration(
+            color: CinemaColors.surfaceBar,
+            border: Border(
+              bottom: BorderSide(color: CinemaColors.border, width: 1),
+            ),
+          ),
           child: ListView.separated(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -59,7 +83,7 @@ class FilterBar extends ConsumerWidget {
         if (filter.isActive && matchingIds.isEmpty)
           Container(
             width: double.infinity,
-            color: const Color(0xFF3B1D24),
+            color: CinemaColors.errorSurface,
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -67,7 +91,7 @@ class FilterBar extends ConsumerWidget {
                 const Expanded(
                   child: Text(
                     'No seats match the current filter.',
-                    style: TextStyle(color: Color(0xFFFCA5A5), fontSize: 13),
+                    style: TextStyle(color: CinemaColors.errorText, fontSize: 13),
                   ),
                 ),
                 TextButton(
@@ -96,7 +120,9 @@ class _FilterPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? const Color(0xFFF59E0B) : const Color(0xFF232838),
+      color: selected
+          ? CinemaColors.amberAccent
+          : CinemaColors.surfaceElevated,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
@@ -108,16 +134,16 @@ class _FilterPill extends StatelessWidget {
             borderRadius: BorderRadius.circular(16),
             border: Border.all(
               color: selected
-                  ? const Color(0xFFFEF3C7)
-                  : const Color(0xFF334155),
+                  ? CinemaColors.amberLight
+                  : CinemaColors.borderStrong,
             ),
           ),
           child: Text(
             label,
             style: TextStyle(
               color: selected
-                  ? const Color(0xFF12141C)
-                  : const Color(0xFFE2E8F0),
+                  ? CinemaColors.background
+                  : CinemaColors.textPrimary,
               fontSize: 12,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
             ),

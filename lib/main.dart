@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'painting/cinema_colors.dart';
 import 'ui/cinema_screen.dart';
 
 void main() {
@@ -18,7 +19,14 @@ class CinemaBookingApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Cinema Seat Map',
-      theme: ThemeData.dark(useMaterial3: true),
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(useMaterial3: true).copyWith(
+        scaffoldBackgroundColor: CinemaColors.background,
+        colorScheme: const ColorScheme.dark(
+          primary: CinemaColors.amberAccent,
+          surface: CinemaColors.surface,
+        ),
+      ),
       home: const CinemaScreen(),
     );
   }

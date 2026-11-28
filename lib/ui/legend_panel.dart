@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../painting/cinema_colors.dart';
+
 class LegendPanel extends StatefulWidget {
   const LegendPanel({super.key});
 
@@ -10,35 +12,53 @@ class LegendPanel extends StatefulWidget {
 class _LegendPanelState extends State<LegendPanel> {
   bool _expanded = false;
 
+  static const _shadow = [
+    BoxShadow(
+      color: Color(0x66000000),
+      blurRadius: 10,
+      offset: Offset(0, 4),
+    ),
+  ];
+
   @override
   Widget build(BuildContext context) {
     if (!_expanded) {
-      return Material(
-        color: const Color(0xE61A1D28),
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
+      return Container(
+        decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(20),
-          onTap: () => setState(() => _expanded = true),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: const Color(0xFF334155)),
-            ),
-            child: const Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.info_outline, size: 16, color: Color(0xFF94A3B8)),
-                SizedBox(width: 6),
-                Text(
-                  'Legend',
-                  style: TextStyle(
-                    color: Color(0xFFF1F5F9),
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
+          boxShadow: _shadow,
+        ),
+        child: Material(
+          color: CinemaColors.surfaceOverlayPill,
+          borderRadius: BorderRadius.circular(20),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(20),
+            onTap: () => setState(() => _expanded = true),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: CinemaColors.borderStrong),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.info_outline,
+                    size: 16,
+                    color: CinemaColors.textSecondary,
                   ),
-                ),
-              ],
+                  SizedBox(width: 6),
+                  Text(
+                    'Legend',
+                    style: TextStyle(
+                      color: CinemaColors.textPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -46,12 +66,13 @@ class _LegendPanelState extends State<LegendPanel> {
     }
 
     return Container(
-      width: 220,
+      width: 224,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xF21A1D28),
+        color: CinemaColors.surfaceOverlay,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFF334155)),
+        border: Border.all(color: CinemaColors.borderStrong),
+        boxShadow: _shadow,
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -63,7 +84,7 @@ class _LegendPanelState extends State<LegendPanel> {
               const Text(
                 'Legend',
                 style: TextStyle(
-                  color: Color(0xFFF1F5F9),
+                  color: CinemaColors.textPrimary,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),
@@ -73,52 +94,52 @@ class _LegendPanelState extends State<LegendPanel> {
                 child: const Icon(
                   Icons.close,
                   size: 16,
-                  color: Color(0xFF94A3B8),
+                  color: CinemaColors.textSecondary,
                 ),
               ),
             ],
           ),
           const SizedBox(height: 8),
           const _LegendRow(
-            fill: Color(0xFF1E3A5F),
-            border: Color(0xFF64B5F6),
+            fill: CinemaColors.standardFill,
+            border: CinemaColors.standardBorder,
             label: 'Available',
           ),
           const _LegendRow(
-            fill: Color(0xFFF59E0B),
-            border: Color(0xFFFEF3C7),
+            fill: CinemaColors.amberAccent,
+            border: CinemaColors.amberLight,
             icon: Icons.check,
-            iconColor: Color(0xFF12141C),
+            iconColor: CinemaColors.background,
             label: 'Selected',
           ),
           const _LegendRow(
-            fill: Color(0xFF252834),
-            border: Color(0xFF3E4455),
+            fill: CinemaColors.bookedFill,
+            border: CinemaColors.bookedBorder,
             icon: Icons.close,
-            iconColor: Color(0xFF646D82),
+            iconColor: CinemaColors.bookedCross,
             label: 'Booked',
           ),
           const _LegendRow(
-            fill: Color(0xFF1A1C24),
-            border: Color(0xFF455A64),
+            fill: CinemaColors.lockedFill,
+            border: CinemaColors.lockedBorder,
             icon: Icons.block,
-            iconColor: Color(0xFF78909C),
+            iconColor: CinemaColors.lockedIcon,
             label: 'Locked',
           ),
-          const Divider(height: 14, color: Color(0xFF2D3348)),
+          const Divider(height: 14, color: CinemaColors.border),
           const _LegendRow(
-            fill: Color(0xFF1E3A5F),
-            border: Color(0xFF64B5F6),
+            fill: CinemaColors.standardFill,
+            border: CinemaColors.standardBorder,
             label: 'Standard • 80.000 đ',
           ),
           const _LegendRow(
-            fill: Color(0xFF3A245B),
-            border: Color(0xFFCE93D8),
+            fill: CinemaColors.vipFill,
+            border: CinemaColors.vipBorder,
             label: 'VIP • 120.000 đ',
           ),
           const _LegendRow(
-            fill: Color(0xFF4A2038),
-            border: Color(0xFFF48FB1),
+            fill: CinemaColors.coupleFill,
+            border: CinemaColors.coupleBorder,
             label: 'Couple • 220.000 đ',
             isWide: true,
           ),
@@ -168,7 +189,7 @@ class _LegendRow extends StatelessWidget {
             child: Text(
               label,
               style: const TextStyle(
-                color: Color(0xFFCBD5E1),
+                color: CinemaColors.textMuted,
                 fontSize: 11.5,
               ),
             ),

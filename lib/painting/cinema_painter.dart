@@ -3,6 +3,7 @@ import 'package:flutter/rendering.dart';
 import '../logic/seat_layout.dart';
 import '../logic/view_transform.dart';
 import '../models/seat.dart';
+import 'cinema_colors.dart';
 
 /// Pre-allocated [Paint], [Path], and laid-out [TextPainter] resources for
 /// [CinemaPainter], created once per [SeatLayout] so neither widget rebuilds
@@ -54,13 +55,17 @@ class CinemaPainterCache {
             ),
         };
 
-  final Paint bgPaint = Paint()..color = const Color(0xFF12141C);
+  final Paint bgPaint = Paint()..color = CinemaColors.background;
 
-  final Paint screenFillPaint = Paint()..color = const Color(0xFF263238);
+  final Paint screenFillPaint = Paint()..color = CinemaColors.screenFill;
   final Paint screenStrokePaint = Paint()
-    ..color = const Color(0xFF80DEEA)
+    ..color = CinemaColors.screenStroke
     ..style = PaintingStyle.stroke
     ..strokeWidth = 2.0;
+  final Paint screenGlowPaint = Paint()
+    ..color = CinemaColors.screenGlow
+    ..style = PaintingStyle.stroke
+    ..strokeWidth = 6.0;
 
   final Paint standardFillPaint = Paint()..color = const Color(0xFF1E3A5F);
   final Paint standardBorderPaint = Paint()
@@ -205,6 +210,7 @@ class CinemaPainter extends CustomPainter {
     canvas.scale(scale);
 
     // 1. Screen.
+    canvas.drawPath(cache.screenPath, cache.screenGlowPaint);
     canvas.drawPath(cache.screenPath, cache.screenFillPaint);
     canvas.drawPath(cache.screenPath, cache.screenStrokePaint);
     _paintCenteredText(

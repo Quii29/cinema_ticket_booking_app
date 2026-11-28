@@ -45,6 +45,7 @@ lib/
   state/
     providers.dart           # Riverpod providers (seats, layout, view, selection, filter)
   painting/
+    cinema_colors.dart       # Centralized dark cinema color palette
     cinema_painter.dart      # Single-Canvas CustomPainter with cached resources
   ui/
     cinema_screen.dart       # Scaffold, AppBar (Reset View), FilterBar, Stack
@@ -64,7 +65,7 @@ test/
 ## 4. Cách tổ chức dữ liệu (Data Organization)
 - `Seat` has an immutable base `SeatStatus { available, booked, locked }`.
 - **Selected is NOT a `SeatStatus`**: selection is stored separately in `SelectionNotifier` (`Set<String>` preserving insertion order, max 8 seats). Deselecting always restores the exact prior base status.
-- `generateMockSeats({int seed = 42})` uses `Random(seed)` to deterministically generate 164 seats (~25% booked, ~4% locked, rest available).
+- `generateMockSeats({int seed = 42})` uses `Random(seed)` to deterministically generate 174 seats (~25% booked, ~4% locked, rest available).
 - `SeatLayout.compute(seats)` calculates each seat's world-space `Rect`, `RRect`, `center`, `screenRect`, `zoneLabels`, `rowLabels`, and `worldBounds` once.
 
 ## 5. Công thức chuyển đổi tọa độ (Coordinate Transformation)
@@ -87,7 +88,7 @@ test/
 ## 7. Quản lý trạng thái (State Management)
 - Managed with `flutter_riverpod` (`seatsProvider`, `seatLayoutProvider`, `viewControllerProvider`, `selectedSeatIdsProvider`, `filterProvider`, `matchingSeatIdsProvider`).
 - **Filtering rule**: Filtering only dims non-matching seats on the Canvas; it never mutates `selectedSeatIdsProvider`. Selected seats that do not match the active filter remain selected, stay in the bottom sheet, and keep their selection outline on the Canvas.
-- **Reset View**: Smoothly animates (`Curves.easeInOut`, 350ms) back to `fitToView` without clearing filters or selection.
+- **Reset View**: Smoothly animates (`Curves.easeInOutCubic`, 420ms) back to `fitToView` without clearing filters or selection.
 - **Two-way sync**: Tapping a seat on the Canvas updates `SelectionSheet`; tapping an item in `SelectionSheet` calls `ViewController.focusOn` (animated) without changing selection; tapping remove updates the Canvas immediately.
 
 ## 8. Tối ưu hiệu năng (Performance Optimization)
@@ -102,4 +103,5 @@ test/
 
 ## 10. Nhật ký sử dụng AI Agent (AI Agent Usage Log)
 - Detailed phase-by-phase log (including defects found and how they were fixed): [docs/AI_LOG.md](docs/AI_LOG.md).
-- Summary: AI Agent (Antigravity) was used across Phases 0–6 for project scaffolding, `SeatLayout` geometry, `ViewTransform` math, `hit_tester.dart`, `CinemaPainter`, Riverpod state, UI widgets, unit/widget tests, and documentation. Every phase was verified with `flutter analyze` and `flutter test` before committing.
+- Architecture summary: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+- Summary: AI Agent (Antigravity) was used across Phases 0–8 for project scaffolding, `SeatLayout` geometry, `ViewTransform` math, `hit_tester.dart`, `CinemaPainter`, Riverpod state, UI widgets, unit/widget tests, and documentation. Every phase was verified with `flutter analyze` and `flutter test` before committing.

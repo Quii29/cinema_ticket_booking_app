@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../painting/cinema_colors.dart';
 import '../state/providers.dart';
 import 'filter_bar.dart';
 import 'legend_panel.dart';
@@ -16,13 +17,35 @@ class CinemaScreen extends ConsumerWidget {
         MediaQuery.of(context).orientation == Orientation.landscape;
 
     return Scaffold(
-      backgroundColor: const Color(0xFF12141C),
+      backgroundColor: CinemaColors.background,
       appBar: AppBar(
-        title: const Text('Cinema Seat Map'),
-        backgroundColor: const Color(0xFF1A1D28),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.theaters, color: CinemaColors.amberAccent, size: 22),
+            SizedBox(width: 8),
+            Text(
+              'Cinema Seat Map',
+              style: TextStyle(
+                color: CinemaColors.textPrimary,
+                fontWeight: FontWeight.w700,
+                fontSize: 18,
+              ),
+            ),
+          ],
+        ),
+        backgroundColor: CinemaColors.surface,
+        elevation: 0,
+        bottom: const PreferredSize(
+          preferredSize: Size.fromHeight(1),
+          child: Divider(height: 1, color: CinemaColors.border),
+        ),
         actions: [
           IconButton(
-            icon: const Icon(Icons.center_focus_strong),
+            icon: const Icon(
+              Icons.center_focus_strong,
+              color: CinemaColors.textPrimary,
+            ),
             tooltip: 'Reset View',
             onPressed: () {
               ref.read(viewControllerProvider).resetView();
