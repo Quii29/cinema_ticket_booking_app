@@ -99,7 +99,7 @@ test/
 - **Zoom-threshold labels**: Seat ID text is only drawn when `scale >= 0.75`.
 
 ## 9. Đường dẫn video minh họa (Demo Video)
-- **Video Link**: _To be added_ (1–5 min screen recording demonstrating Pan, Pinch-to-Zoom, Tap selection/deselection, Filter Bar & "no seats match", Legend, Bottom Sheet expand/collapse/focus/remove, Reset View, and Portrait/Landscape rotation).
+- **Video Link**: [Watch Demo Video (Google Drive)](https://drive.google.com/file/d/1SwDRHjAZrWBrx-PMoSQj3_ZbAVb3tthH/view?usp=sharing) (demonstrating Pan, Pinch-to-Zoom, Tap selection/deselection, Filter Bar & "no seats match", Legend, Bottom Sheet expand/collapse/focus/remove, Reset View, and Portrait/Landscape rotation).
 
 ## 10. Nhật ký sử dụng AI Agent (AI Agent Usage Log)
 - Detailed phase-by-phase log (including defects found and how they were fixed): [docs/AI_LOG.md](docs/AI_LOG.md).
